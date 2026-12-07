@@ -252,6 +252,10 @@ pub const MODELS: &[ModelCost] = &[
     claude("claude-mythos-5", 10.0, Some(1.0), 50.0),
     claude("claude-fable-5-1", 10.0, Some(0.25), 50.0),
     claude("claude-mythos-5-1", 10.0, Some(0.25), 50.0),
+    // Fable/Mythos 5.2: $8 input / $40 output / $0.20 cache hits (0.025x).
+    // https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-12-07)
+    claude("claude-fable-5-2", 8.0, Some(0.20), 40.0),
+    claude("claude-mythos-5-2", 8.0, Some(0.20), 40.0),
     // Opus 5.5: $4 input / $20 output / $0.20 cache hits; both ID spellings.
     // https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-11-03)
     claude("claude-opus-5.5", 4.0, Some(0.20), 20.0),
@@ -301,12 +305,14 @@ pub const MODELS: &[ModelCost] = &[
     //
     // Pro is the one Gemini family Google prices by prompt size: every column
     // roughly doubles above 200k.
-    // Introductory prices through 2026-11-30; every tier doubles on 2026-12-01.
-    // No prompt-length tiers; caching is implicit only.
-    // https://aistudio.google.com/docs/pricing (checked 2026-11-03)
-    model("gemini-4-argon", 2.00, Some(0.10), 10.00)
-        .flex(1.00, Some(0.05), 5.00)
-        .priority(3.60, Some(0.18), 18.00),
+    // Introductory prices (2.00/0.10/10.00) ran through 2026-11-30; every
+    // tier doubled on 2026-12-01, as Google announced at launch. No
+    // prompt-length tiers; caching is implicit only.
+    // https://aistudio.google.com/docs/pricing (doubling announced, checked 2026-11-03;
+    // post-intro $4/$20 rate corroborated by secondary sources 2026-12-07)
+    model("gemini-4-argon", 4.00, Some(0.20), 20.00)
+        .flex(2.00, Some(0.10), 10.00)
+        .priority(7.20, Some(0.36), 36.00),
     model("gemini-3.1-pro", 2.00, Some(0.20), 12.00)
         .flex(1.00, Some(0.20), 6.00)
         .priority(3.60, Some(0.36), 21.60)
@@ -484,7 +490,7 @@ pub fn price_of(model: &str) -> Option<&'static ModelCost> {
 /// Stamp it onto anything that records a dollar figure, so historical token
 /// counts can be repriced when a vendor moves its list prices. Bump it
 /// whenever a rate in [`MODELS`] changes.
-pub const RATE_CARD_VERSION: &str = "2026-11-03";
+pub const RATE_CARD_VERSION: &str = "2026-12-07";
 
 /// The cost in dollars of a **single** request.
 ///
@@ -657,10 +663,10 @@ mod tests {
     fn argon_prices_all_tiers_without_a_context_threshold() {
         let tokens = usage(2_000_000, 1_000_000, 1_000_000);
         for (tier, expected) in [
-            ("standard", 12.10),
-            ("batch", 6.05),
-            ("flex", 6.05),
-            ("priority", 21.78),
+            ("standard", 24.20),
+            ("batch", 12.10),
+            ("flex", 12.10),
+            ("priority", 43.56),
         ] {
             let cost = cost_of_call("gemini-4-argon", Some(tier), tokens).unwrap();
             assert!((cost - expected).abs() < 1e-12);
