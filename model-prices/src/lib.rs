@@ -263,12 +263,19 @@ pub const MODELS: &[ModelCost] = &[
     // https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-11-03)
     claude("claude-opus-5.5", 4.0, Some(0.20), 20.0),
     claude("claude-opus-5-5", 4.0, Some(0.20), 20.0),
+    // Opus 5.6 and Sonnet 5.6 cost the same as their 5.5 predecessors.
+    // https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-12-28)
+    claude("claude-opus-5.6", 4.0, Some(0.20), 20.0),
+    claude("claude-opus-5-6", 4.0, Some(0.20), 20.0),
     claude("claude-opus-5", 5.0, Some(0.50), 25.0),
     claude("claude-opus-4-8", 5.0, Some(0.50), 25.0),
     claude("claude-opus-4-7", 5.0, Some(0.50), 25.0),
     claude("claude-opus-4-6", 5.0, Some(0.50), 25.0),
     claude("claude-sonnet-4-6", 3.0, Some(0.30), 15.0),
     claude("claude-sonnet-5-5", 2.0, Some(0.10), 10.0),
+    claude("claude-sonnet-5.5", 2.0, Some(0.10), 10.0),
+    claude("claude-sonnet-5.6", 2.0, Some(0.10), 10.0),
+    claude("claude-sonnet-5-6", 2.0, Some(0.10), 10.0),
     claude("claude-sonnet-5", 2.0, Some(0.20), 10.0),
     claude("claude-haiku-5-5", 0.10, Some(0.01), 0.50).long_context(long(
         100_000,
@@ -316,6 +323,25 @@ pub const MODELS: &[ModelCost] = &[
     model("gemini-4-argon", 4.00, Some(0.20), 20.00)
         .flex(2.00, Some(0.10), 10.00)
         .priority(7.20, Some(0.36), 36.00),
+    // Since 2026-12-15 Google routes gemini-4-argon to gemini-4-carbon, at
+    // Carbon's (identical) rates.
+    model("gemini-4-carbon", 4.00, Some(0.20), 20.00)
+        .flex(2.00, Some(0.10), 10.00)
+        .priority(7.20, Some(0.36), 36.00),
+    // Standard rates from https://aistudio.google.com/docs/pricing (checked
+    // 2026-12-28, via search excerpts). Flex is half price and cached input 5%
+    // of input on every tier, both as documented; priority is this crate's
+    // 1.8x convention (Google says only "75% to 100% more").
+    // From 2027-01-12 Google bills Gemini 4 cache writes at 1.25x input.
+    model("gemini-4-neon", 3.00, Some(0.15), 15.00)
+        .flex(1.50, Some(0.075), 7.50)
+        .priority(5.40, Some(0.27), 27.00),
+    model("gemini-4-hydrogen", 1.50, Some(0.075), 7.50)
+        .flex(0.75, Some(0.0375), 3.75)
+        .priority(2.70, Some(0.135), 13.50),
+    model("gemini-helium", 1.50, Some(0.075), 7.50)
+        .flex(0.75, Some(0.0375), 3.75)
+        .priority(2.70, Some(0.135), 13.50),
     model("gemini-3.1-pro", 2.00, Some(0.20), 12.00)
         .flex(1.00, Some(0.20), 6.00)
         .priority(3.60, Some(0.36), 21.60)
@@ -403,6 +429,54 @@ pub const MODELS: &[ModelCost] = &[
                 .flex(0.10, Some(0.01), 0.375)
                 .priority(0.40, Some(0.04), 1.50),
         ),
+    // GPT-6.x point releases. Above 272k the whole request bills at 2x input and
+    // cache rates and 1.5x output; fast is 2x standard; cache writes are 1.25x
+    // (30m) / 2.5x (12h). OpenAI sells no flex tier for 6.2 Sol, 6.2 Astra or
+    // 6.3 Astra (batch is still half price).
+    // https://developers.openai.com/api/docs/pricing (checked 2026-12-28, via
+    // search excerpts)
+    model("gpt-6.3-astra", 8.00, Some(0.40), 40.00)
+        .cache_writes(1.25, 2.5)
+        .priority(16.00, Some(0.80), 80.00)
+        .long_context(long(GPT_5_LONG_CONTEXT, 16.00, Some(0.80), 60.00).priority(
+            32.00,
+            Some(1.60),
+            120.00,
+        )),
+    model("gpt-6.2-astra", 8.00, Some(0.40), 40.00)
+        .cache_writes(1.25, 2.5)
+        .priority(16.00, Some(0.80), 80.00)
+        .long_context(long(GPT_5_LONG_CONTEXT, 16.00, Some(0.80), 60.00).priority(
+            32.00,
+            Some(1.60),
+            120.00,
+        )),
+    model("gpt-6.2-sol", 2.00, Some(0.10), 10.00)
+        .cache_writes(1.25, 2.5)
+        .priority(4.00, Some(0.20), 20.00)
+        .long_context(long(GPT_5_LONG_CONTEXT, 4.00, Some(0.20), 15.00).priority(
+            8.00,
+            Some(0.40),
+            30.00,
+        )),
+    model("gpt-6.1-sol", 2.00, Some(0.10), 10.00)
+        .cache_writes(1.25, 2.5)
+        .flex(1.00, Some(0.05), 5.00)
+        .priority(4.00, Some(0.20), 20.00)
+        .long_context(
+            long(GPT_5_LONG_CONTEXT, 4.00, Some(0.20), 15.00)
+                .flex(2.00, Some(0.10), 7.50)
+                .priority(8.00, Some(0.40), 30.00),
+        ),
+    model("gpt-6.1-terra", 1.00, Some(0.05), 5.00)
+        .cache_writes(1.25, 2.5)
+        .flex(0.50, Some(0.025), 2.50)
+        .priority(2.00, Some(0.10), 10.00)
+        .long_context(
+            long(GPT_5_LONG_CONTEXT, 2.00, Some(0.10), 7.50)
+                .flex(1.00, Some(0.05), 3.75)
+                .priority(4.00, Some(0.20), 15.00),
+        ),
     // GPT-5 models
     //
     // Only the 5.6 family carries a `long_context` card here, because those
@@ -411,24 +485,27 @@ pub const MODELS: &[ModelCost] = &[
     // 5.x models tier by prompt size at all is unconfirmed — so a long
     // request on any of them bills at the short card. Filling these in is the
     // first thing to check when refreshing this table.
-    // Cut up to 33% on 2026-08-21 (from 5.00/0.50/30.00), promotional through
-    // at least 2026-11-21; OpenAI has not said what it reverts to.
+    // The 2026-08-21 promotion (4.00/0.40/20.00) ended 2026-11-30, restoring
+    // the original rates. https://developers.openai.com/api/docs/pricing.md
+    // (checked 2026-12-28, via search excerpts)
     // "gpt-5.6" alias routes to gpt-5.6-sol
-    model("gpt-5.6", 4.00, Some(0.40), 20.00)
-        .flex(2.00, Some(0.20), 10.00)
-        .priority(8.00, Some(0.80), 40.00)
+    model("gpt-5.6", 5.00, Some(0.50), 30.00)
+        .cache_writes(1.25, 2.5)
+        .flex(2.50, Some(0.25), 15.00)
+        .priority(10.00, Some(1.00), 60.00)
         .long_context(
-            long(GPT_5_LONG_CONTEXT, 8.00, Some(0.80), 30.00)
-                .flex(4.00, Some(0.40), 15.00)
-                .priority(16.00, Some(1.60), 60.00),
+            long(GPT_5_LONG_CONTEXT, 10.00, Some(1.00), 45.00)
+                .flex(5.00, Some(0.50), 22.50)
+                .priority(20.00, Some(2.00), 90.00),
         ),
-    model("gpt-5.6-sol", 4.00, Some(0.40), 20.00)
-        .flex(2.00, Some(0.20), 10.00)
-        .priority(8.00, Some(0.80), 40.00)
+    model("gpt-5.6-sol", 5.00, Some(0.50), 30.00)
+        .cache_writes(1.25, 2.5)
+        .flex(2.50, Some(0.25), 15.00)
+        .priority(10.00, Some(1.00), 60.00)
         .long_context(
-            long(GPT_5_LONG_CONTEXT, 8.00, Some(0.80), 30.00)
-                .flex(4.00, Some(0.40), 15.00)
-                .priority(16.00, Some(1.60), 60.00),
+            long(GPT_5_LONG_CONTEXT, 10.00, Some(1.00), 45.00)
+                .flex(5.00, Some(0.50), 22.50)
+                .priority(20.00, Some(2.00), 90.00),
         ),
     // Standard, flex/batch and fast rates, including long context, checked
     // 2026-11-03: https://developers.openai.com/api/docs/pricing
@@ -493,7 +570,7 @@ pub fn price_of(model: &str) -> Option<&'static ModelCost> {
 /// Stamp it onto anything that records a dollar figure, so historical token
 /// counts can be repriced when a vendor moves its list prices. Bump it
 /// whenever a rate in [`MODELS`] changes.
-pub const RATE_CARD_VERSION: &str = "2026-12-21";
+pub const RATE_CARD_VERSION: &str = "2026-12-28";
 
 /// The cost in dollars of a **single** request.
 ///
@@ -677,6 +754,26 @@ mod tests {
     }
 
     #[test]
+    fn gpt_6_point_releases_price_every_tier() {
+        let short = usage(200_000, 100_000, 100_000);
+        let long = usage(400_000, 200_000, 100_000);
+        for (model, tier, tokens, expected) in [
+            ("gpt-6.3-astra", None, short, 4.84),
+            ("gpt-6.3-astra", None, long, 9.36),
+            ("gpt-6.3-astra", Some("batch"), short, 2.42),
+            // No flex tier is sold, so it bills at standard.
+            ("gpt-6.3-astra", Some("flex"), short, 4.84),
+            ("gpt-6.2-sol", Some("fast"), long, 4.68),
+            ("gpt-6.1-terra", Some("flex"), short, 0.3025),
+            ("gpt-5.6-sol", None, short, 3.55),
+            ("gpt-5.6-sol", Some("fast"), long, 13.40),
+        ] {
+            let cost = cost_of_call(model, tier, tokens).unwrap();
+            assert!((cost - expected).abs() < 1e-9, "{model} {tier:?}: {cost}");
+        }
+    }
+
+    #[test]
     fn unknown_model_has_no_price() {
         assert_eq!(
             cost_of_call("no-such-model", None, usage(1_000, 0, 1_000)),
@@ -711,6 +808,8 @@ mod tests {
             ("claude-fable-5-2", "claude-fable-5-2"),
             ("claude-mythos-5-2", "claude-mythos-5-2"),
             ("claude-opus-5.5-20260922", "claude-opus-5.5"),
+            ("claude-opus-5-6", "claude-opus-5-6"),
+            ("claude-sonnet-5-6", "claude-sonnet-5-6"),
             ("claude-opus-4-5-20251101", "claude-opus-4-5"),
             ("claude-opus-4.5", "claude-opus-4.5"),
             ("claude-sonnet-4-5-20250929", "claude-sonnet-4-5"),
